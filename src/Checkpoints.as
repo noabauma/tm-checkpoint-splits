@@ -9,7 +9,9 @@ namespace CP
     // only checkpoint detection is used from this file, finish and retire are handled differently
     void Checkpoint()
     {
+#if TMNEXT
         GUI::CheckpointUpdate();
+#endif
     }
 
     /**

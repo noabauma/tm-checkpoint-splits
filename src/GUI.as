@@ -4,6 +4,7 @@
  * https://github.com/RuurdBijlsma/tm-split-speeds/blob/master/src/GUI.as
  */
 
+#if TMNEXT
 namespace GUI
 {
     vec4 sameTimeColour = vec4(.5, .5, .5, .75);
@@ -71,8 +72,8 @@ namespace GUI
             return;
         }
 
-        float h = float(Draw::GetHeight());
-        float w = float(Draw::GetWidth());
+        float h = float(Display::GetHeight());
+        float w = float(Display::GetWidth());
         float scaleX, scaleY, offsetX = 0;
         if(w / h > 16. / 9) {
             auto correctedW = (h / 9.) * 16;
@@ -180,3 +181,5 @@ namespace GUI
         }
     }
 }
+
+#endif

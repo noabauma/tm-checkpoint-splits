@@ -3,5 +3,4 @@ name = "CheckpointSplits"
 author = "Blackfeather"
 category = "Overlay"
 
-siteid = 190
-version = "1.0.1"
+version = "1.6.0"

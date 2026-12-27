@@ -2,16 +2,44 @@ bool pluginEnabled = true;
 
 void Main()
 {
+#if TMNEXT
     GUI::Initialize();
+#elif MP4
+    Popup::Initialize();
+#endif
 }
 
 void Update(float dt)
 {
+#if TMNEXT
     CP::Update();
+#elif MP4
+    Splits::Update();
+    Popup::Update();
+    CleanHud::Update();
+    ServerRecords::Update();
+    ServerWidgets::Update();
+#endif
 }
+
+#if MP4
+// Give the HUD back when the plugin is switched off or unloaded.
+void OnDisabled()
+{
+    CleanHud::RestoreAll();
+    Popup::GiveBack();
+}
+
+void OnDestroyed()
+{
+    CleanHud::RestoreAll();
+    Popup::GiveBack();
+}
+#endif
 
 void Render()
 {
+#if TMNEXT
     auto player = GetPlayer();
     if (player !is null)
     {
@@ -24,6 +52,12 @@ void Render()
             }
         }
     }
+#elif MP4
+    if (pluginEnabled)
+    {
+        Popup::Render();
+    }
+#endif
 }
 
 void RenderMenu()
@@ -32,8 +66,29 @@ void RenderMenu()
   {
     pluginEnabled = !pluginEnabled;
   }
+#if MP4
+  if (UI::MenuItem("\\$f00" + Icons::ListOl + "\\$z Clean HUD (keep checkpoint times)", "", CleanHud::enabled))
+  {
+    CleanHud::enabled = !CleanHud::enabled;
+  }
+#endif
 }
 
+#if MP4
+[SettingsTab name="Comparison"]
+void RenderComparisonSettingsTab()
+{
+    Splits::RenderComparisonTab();
+}
+
+// e.g. "Compare against" was changed: pick the reference run again at the next checkpoint.
+void OnSettingsChanged()
+{
+    Splits::ResetReference();
+}
+#endif
+
+#if TMNEXT
 CSmPlayer@ GetPlayer()
 {
     auto app = cast<CTrackMania@>(GetApp());
@@ -61,3 +116,4 @@ CSmPlayer@ GetPlayer()
 
     return cast<CSmPlayer@>(terminal.ControlledPlayer);
 }
+#endif
