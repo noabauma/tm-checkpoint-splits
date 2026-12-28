@@ -9,6 +9,10 @@ void Main()
 #endif
 }
 
+#if MP4
+uint64 nextRecordsUpdate = 0;
+#endif
+
 void Update(float dt)
 {
 #if TMNEXT
@@ -17,8 +21,14 @@ void Update(float dt)
     Splits::Update();
     Popup::Update();
     CleanHud::Update();
-    ServerRecords::Update();
-    ServerWidgets::Update();
+    // These wait for seconds, so they needn't run at every one of several hundred frames.
+    if (Time::Now >= nextRecordsUpdate)
+    {
+        nextRecordsUpdate = Time::Now + 100;
+        ServerRecords::Update();
+        ServerWidgets::Update();
+        Splits::AskDedimania();
+    }
 #endif
 }
 

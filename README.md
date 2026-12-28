@@ -65,7 +65,7 @@ The overlay and the Clean HUD can also be switched on and off in Openplanet's **
 
 - It reads the game's own replays in `Replays\Autosaves` to get your best run. It never changes them.
 - It saves your runs in `C:\Users\<you>\Openplanet4\PluginStorage\CheckpointSplits`.
-- On servers it also saves a few text files with what the server shows on screen, in the folder `server_widgets` next to your runs. They are only for debugging, contain your login and stay on your PC. You can delete them, and switch this off with "Save the server's widgets for debugging" in the General tab.
+- With "Save the server's widgets for debugging" in the General tab it also saves a few text files with what a server shows on screen, in the folder `server_widgets` next to your runs. This is off unless you need it. The files contain your login and stay on your PC. Up to version 1.6.0 it was on, so you may have some; you can delete them.
 - It asks Dedimania for the map's records if the server doesn't show a Dedimania time of yours, or when you open the Comparison tab. That happens at most once each time a map loads. The request contains the map's ID, not your name or login.
 
 ## Limits

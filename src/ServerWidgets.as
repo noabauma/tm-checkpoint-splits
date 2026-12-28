@@ -14,7 +14,7 @@
 namespace ServerWidgets
 {
     [Setting name="Save the server's widgets for debugging" category="General" description="On servers, saves what the server shows (records lists, checkpoint widgets) to the plugin's storage folder a few times, to find where the server's local records are."]
-    bool autoSave = true;
+    bool autoSave = false;
 
     const uint MAX_AUTO = 6;
     const uint MAX_LINES = 8000;

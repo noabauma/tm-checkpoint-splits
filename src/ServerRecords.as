@@ -21,7 +21,9 @@ namespace ServerRecords
     int dediTime = 0;           // the same for a Dedimania list shown by the server
     string otherLists = "";     // your times in lists that are neither
     uint64 nextLook = 0;
-    uint looks = 0;
+    uint looks = 0;             // on this map
+    uint looksLeft = 0;         // each goes through everything on the screen, which takes a moment
+    const uint AFTER_FINISH = 2;
 
     // Every text on the server's widgets, in drawing order.
     class Texts
@@ -54,14 +56,20 @@ namespace ServerRecords
             otherLists = "";
             nextLook = Time::Now + 4000;
             looks = 0;
+            looksLeft = 6;
         }
-        if (mapUid == "" || Time::Now < nextLook || !ServerWidgets::OnServer() || Splits::IsDriving())
+        if (looksLeft == 0 || mapUid == "" || Time::Now < nextLook || !ServerWidgets::OnServer() || Splits::IsDriving())
         {
             return;
         }
         looks++;
-        nextLook = Time::Now + (localTime > 0 || looks > 6 ? 60000 : 10000);
+        looksLeft--;
+        nextLook = Time::Now + 10000;
         Look();
+        if (localTime > 0 && dediTime > 0 && looksLeft > AFTER_FINISH)
+        {
+            looksLeft = 0;
+        }
     }
 
     // The server's widgets have been read and none of them shows a Dedimania time of yours.
@@ -74,6 +82,7 @@ namespace ServerRecords
     void OnFinish()
     {
         nextLook = Time::Now + 1500;
+        looksLeft = AFTER_FINISH;
     }
 
     void Look()

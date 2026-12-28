@@ -149,17 +149,15 @@ namespace Splits
         }
         inGame = true;
 
-        auto map = GetApp().RootMap;
-        string uid = (map.MapInfo !is null) ? map.MapInfo.MapUid : map.EdChallengeId;
-        if (!mapLoaded || uid != mapUid)
+        // The map cannot change during a run.
+        if (!mapLoaded || sp.RaceState != CTrackManiaScriptPlayer::ERaceState::Running)
         {
-            LoadMap(uid, string(map.MapName));
-        }
-
-        if (compareAgainst == CompareAgainst::DediRecord
-            || (compareAgainst == CompareAgainst::Automatic && ServerRecords::ShowsNoDedi()))
-        {
-            Dedi::Need();
+            auto map = GetApp().RootMap;
+            string uid = (map.MapInfo !is null) ? map.MapInfo.MapUid : map.EdChallengeId;
+            if (!mapLoaded || uid != mapUid)
+            {
+                LoadMap(uid, string(map.MapName));
+            }
         }
 
         int raceState = int(sp.RaceState);
@@ -233,6 +231,16 @@ namespace Splits
         }
     }
 
+    // Dedimania is asked only when its times are needed.
+    void AskDedimania()
+    {
+        if (inGame && (compareAgainst == CompareAgainst::DediRecord
+            || (compareAgainst == CompareAgainst::Automatic && ServerRecords::ShowsNoDedi())))
+        {
+            Dedi::Need();
+        }
+    }
+
     // The reference run's time at the same point: waypoint i, or the finish line.
     bool ReferenceTime(uint i, bool finishLine, int &out refTime)
     {
@@ -265,11 +273,6 @@ namespace Splits
                     lapStart > 0 ? "lap " + FormatTime(time - lapStart) : "");
         lastShownTime = time;
         Log(what + " " + FormatTime(time) + (hasRef ? " (" + diff + " vs " + runReference.FullLabel() + ")" : " (no reference split)") + Details(sp));
-        if (!popupLogged)
-        {
-            popupLogged = true;
-            Log("pop-up: " + Popup::GamePopupNote());
-        }
     }
 
     void OnFinish(int time, CTrackManiaScriptPlayer@ sp)
@@ -301,6 +304,11 @@ namespace Splits
             @sessionBest = NewRun(time, runSplits);
             Log("best run since the map was loaded: " + FormatTime(time));
             Remember(time, runSplits);
+        }
+        if (!popupLogged)
+        {
+            popupLogged = true;
+            Log("pop-up: " + Popup::GamePopupNote());
         }
         ServerRecords::OnFinish();
         ServerWidgets::OnFinish();

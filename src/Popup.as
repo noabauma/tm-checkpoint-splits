@@ -79,8 +79,12 @@ namespace Popup
 
     void Render()
     {
-        bool interfaceVisible = UI::IsGameUIVisible();
         bool preview = SettingsJustChanged();
+        if (!preview && Time::Now >= hideAt)
+        {
+            return;
+        }
+        bool interfaceVisible = UI::IsGameUIVisible();
         bool live = Splits::inGame && Time::Now < hideAt && (interfaceVisible || showWithoutInterface);
         if (!live && !preview)
         {
@@ -184,7 +188,7 @@ namespace Popup
 
     const float OUT_OF_VIEW = 400;      // units above the centre; the screen ends at 90
     uint64 nextLook = 0;
-    bool wasReplacing = false;
+    bool replacing = false;     // as of this frame, also for CleanHud.as
 
     bool ReplacesGamePopup()
     {
@@ -194,19 +198,20 @@ namespace Popup
     void Update()
     {
         bool replace = ReplacesGamePopup();
-        if (replace == wasReplacing && Time::Now < nextLook)
+        if (replace == replacing && Time::Now < nextLook)
         {
             return;
         }
-        wasReplacing = replace;
-        nextLook = Time::Now + 200;     // the game makes new pages for every map
+        replacing = replace;
+        // The game makes new pages for every map, not during a run. Looking through them takes a moment.
+        nextLook = Time::Now + (Splits::IsDriving() ? 5000 : 500);
         MoveGamePopup(replace);
     }
 
     void GiveBack()
     {
         MoveGamePopup(false);
-        wasReplacing = false;
+        replacing = false;
     }
 
     void MoveGamePopup(bool away)

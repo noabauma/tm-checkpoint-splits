@@ -67,59 +67,52 @@ namespace CleanHud
 
     bool restoring = false;
 
-    bool Wants(uint b)
+    // The switches that should be on now, as a bit mask.
+    uint Wanted()
     {
         if (restoring)
         {
-            return false;
+            return 0;
         }
-        if (b == CHECKPOINT_TIME)
+        uint w = Popup::replacing ? uint(1) << CHECKPOINT_TIME : 0;
+        if (enabled)
         {
-            return Popup::ReplacesGamePopup();
+            if (hideChrono) w |= 1 << 0;
+            if (hideSpeedAndDist) w |= 1 << 1;
+            if (hidePbAndRank) w |= 1 << 2;
+            if (hidePosition) w |= 1 << 3;
+            if (hideMapInfo) w |= 1 << 4;
+            if (hideOpponentsInfo) w |= 1 << 5;
+            if (hideCheckPointList) w |= 1 << 6;
+            if (hideMultilapInfos) w |= 1 << 7;
+            if (hideRoundScores) w |= 1 << 8;
+            if (hideCountdown) w |= 1 << 9;
+            if (hide321Go) w |= 1 << 10;
+            if (hideNotices) w |= 1 << 11;
+            if (hideChat) w |= 1 << 12;
         }
-        if (!enabled)
-        {
-            return false;
-        }
-        switch (b)
-        {
-            case 0: return hideChrono;
-            case 1: return hideSpeedAndDist;
-            case 2: return hidePbAndRank;
-            case 3: return hidePosition;
-            case 4: return hideMapInfo;
-            case 5: return hideOpponentsInfo;
-            case 6: return hideCheckPointList;
-            case 7: return hideMultilapInfos;
-            case 8: return hideRoundScores;
-            case 9: return hideCountdown;
-            case 10: return hide321Go;
-            case 11: return hideNotices;
-            case 12: return hideChat;
-        }
-        return false;
+        return w;
     }
 
-    bool Get(CGamePlaygroundUIConfig@ ui, uint b)
+    // Which of the wanted switches are off. This is all that happens in nearly every frame.
+    uint Missing(CGamePlaygroundUIConfig@ ui, uint w)
     {
-        switch (b)
-        {
-            case 0: return ui.OverlayHideChrono;
-            case 1: return ui.OverlayHideSpeedAndDist;
-            case 2: return ui.OverlayHidePersonnalBestAndRank;
-            case 3: return ui.OverlayHidePosition;
-            case 4: return ui.OverlayHideMapInfo;
-            case 5: return ui.OverlayHideOpponentsInfo;
-            case 6: return ui.OverlayHideCheckPointList;
-            case 7: return ui.OverlayHideMultilapInfos;
-            case 8: return ui.OverlayHideRoundScores;
-            case 9: return ui.OverlayHideCountdown;
-            case 10: return ui.OverlayHide321Go;
-            case 11: return ui.OverlayHideNotices;
-            case 12: return ui.OverlayHideChat;
-            case CHECKPOINT_TIME: return ui.OverlayHideCheckPointTime;
-        }
-        return false;
+        uint m = 0;
+        if ((w & (1 << 0)) != 0 && !ui.OverlayHideChrono) m |= 1 << 0;
+        if ((w & (1 << 1)) != 0 && !ui.OverlayHideSpeedAndDist) m |= 1 << 1;
+        if ((w & (1 << 2)) != 0 && !ui.OverlayHidePersonnalBestAndRank) m |= 1 << 2;
+        if ((w & (1 << 3)) != 0 && !ui.OverlayHidePosition) m |= 1 << 3;
+        if ((w & (1 << 4)) != 0 && !ui.OverlayHideMapInfo) m |= 1 << 4;
+        if ((w & (1 << 5)) != 0 && !ui.OverlayHideOpponentsInfo) m |= 1 << 5;
+        if ((w & (1 << 6)) != 0 && !ui.OverlayHideCheckPointList) m |= 1 << 6;
+        if ((w & (1 << 7)) != 0 && !ui.OverlayHideMultilapInfos) m |= 1 << 7;
+        if ((w & (1 << 8)) != 0 && !ui.OverlayHideRoundScores) m |= 1 << 8;
+        if ((w & (1 << 9)) != 0 && !ui.OverlayHideCountdown) m |= 1 << 9;
+        if ((w & (1 << 10)) != 0 && !ui.OverlayHide321Go) m |= 1 << 10;
+        if ((w & (1 << 11)) != 0 && !ui.OverlayHideNotices) m |= 1 << 11;
+        if ((w & (1 << 12)) != 0 && !ui.OverlayHideChat) m |= 1 << 12;
+        if ((w & (1 << 13)) != 0 && !ui.OverlayHideCheckPointTime) m |= 1 << 13;
+        return m;
     }
 
     void Set(CGamePlaygroundUIConfig@ ui, uint b, bool hide)
@@ -173,50 +166,47 @@ namespace CleanHud
             Splits::Log("Clean HUD: the playground has " + n + " UI configs" + ClientUiNote(app, playground));
         }
 
+        uint wanted = Wanted();
         for (uint i = 0; i < n; i++)
         {
             CGamePlaygroundUIConfig@ ui = playground.UIConfigs[i];
             if (ui !is null)
             {
-                playgroundForced[i] = Apply(ui, playgroundForced[i], "UI config " + i);
+                uint missing = Missing(ui, wanted);
+                if (missing != 0 || (playgroundForced[i] & ~wanted) != 0)
+                {
+                    playgroundForced[i] = Apply(ui, playgroundForced[i], wanted, missing, "UI config " + i);
+                }
             }
         }
 
         CGamePlaygroundUIConfig@ clientUi = SeparateClientUi(app, playground);
         if (clientUi !is null)
         {
-            clientForced = Apply(clientUi, clientForced, "the client-side UI config");
+            uint missing = Missing(clientUi, wanted);
+            if (missing != 0 || (clientForced & ~wanted) != 0)
+            {
+                clientForced = Apply(clientUi, clientForced, wanted, missing, "the client-side UI config");
+            }
         }
     }
 
     // Puts the wanted switches on one config. Returns the updated mask of switches this plugin owns there.
-    uint Apply(CGamePlaygroundUIConfig@ ui, uint forced, const string &in label)
+    uint Apply(CGamePlaygroundUIConfig@ ui, uint forced, uint wanted, uint missing, const string &in label)
     {
-        uint turnedOn = 0;
-        uint foughtBack = 0;
+        uint turnedOn = missing & ~forced;
+        uint foughtBack = missing & forced;     // the game showed it again after we hid it
+        uint handBack = forced & ~wanted;
         for (uint b = 0; b < COUNT; b++)
         {
             uint bit = uint(1) << b;
-            if (Wants(b))
+            if ((missing & bit) != 0)
             {
-                if (!Get(ui, b))
-                {
-                    Set(ui, b, true);
-                    if ((forced & bit) == 0)
-                    {
-                        turnedOn |= bit;
-                    }
-                    else
-                    {
-                        foughtBack |= bit;   // the game showed it again after we hid it
-                    }
-                    forced |= bit;
-                }
+                Set(ui, b, true);
             }
-            else if ((forced & bit) != 0)
+            else if ((handBack & bit) != 0)
             {
-                Set(ui, b, false);   // hand the element back to the game
-                forced &= ~bit;
+                Set(ui, b, false);
             }
         }
         if (turnedOn != 0)
@@ -228,7 +218,7 @@ namespace CleanHud
             reportedFight = true;
             Splits::Log("Clean HUD: the game mode keeps showing " + Names(foughtBack) + " on " + label + " again; re-hiding it every frame");
         }
-        return forced;
+        return (forced | missing) & ~handBack;
     }
 
     // Gives back everything this plugin hid (used when the plugin is disabled or unloaded).

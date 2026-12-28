@@ -20,7 +20,7 @@
 
 namespace PbReplay
 {
-    const uint WORK_PER_FRAME = 6000;    // decompression steps (one step copies up to 8 bytes)
+    const uint WORK_PER_FRAME = 2000;    // decompression steps (one step copies up to 8 bytes)
     const uint HEADER_BYTES = 16384;
     const uint REPLAY_CLASS = 0x03093000;
     const uint XML_CHUNK = 0x03093001;
